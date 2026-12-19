@@ -4,3 +4,4 @@ out/*.json
 *.SLDPRT
 *.SLDASM
 ~$*
+__pycache__/
