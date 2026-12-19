@@ -11,7 +11,7 @@ It is built CAD-as-code, the same way as [PineTree](https://github.com/tnbozman/
 
 ## How it works
 
-- **Contacts.** Each solid conductor runs in its own groove under the body. It turns up through a comb at the front, lies on a printed spring tongue, and rises over a bump into a notch at the tongue tip. When a plug goes in, its blades press on the wires and the tongue flexes down, which keeps the contact pressure. Copper alone would bend and stay bent after one plug.
+- **Contacts.** Each solid conductor turns up through a comb at the front, then lies in its own seating groove along a printed spring tongue. It rises over a bump, and its tip is bent down and pushed 1.3 mm into a blind **setting hole** behind the bump, so it's held at both ends and can't spring out or drift sideways. When a plug goes in, its blades press on the wires and the tongue flexes down, which keeps the contact pressure. Copper alone would bend and stay bent after one plug.
 - **Comb at 1.02 mm pitch.** The body prints on its side, so the slots that keep the eight wires apart are set by layer height (0.12 mm), not by nozzle width.
 - **Wires stay below the floor** until the last 3 mm, so the solid back half of the plug slides over them. Only the bump reaches up into the plug's contact slots.
 - **Keystone fit.** The face is 14.5 × 16.0 mm and it clips into the standard 14.9 × 19.2 mm cutout. It has a hook at the bottom front, a flexing latch arm on top, and shoulders behind the plate (the lid forms the bottom one).
@@ -56,7 +56,7 @@ dotnet build -c Release
 .\bin\Release\net10.0-windows\KeystoneBuilder.exe D:\Projects\keystone\out
 ```
 
-It writes `KEYSTONE_BODY.SLDPRT`, `KEYSTONE_LID.SLDPRT`, `KEYSTONE.SLDASM` and an `.STL` of each part. The STLs come out in model position, so in the slicer lay the body on its slotted side face and the lid flat. Before saving, each part's bounding box is checked against the C# geometry. The program also prints each part's volume, so you can compare it with `render_stl.py` (body 5.480 cm³, lid 0.380 cm³ at the defaults).
+It writes `KEYSTONE_BODY.SLDPRT`, `KEYSTONE_LID.SLDPRT`, `KEYSTONE.SLDASM` and an `.STL` of each part. The STLs come out in model position, so in the slicer lay the body on its slotted side face and the lid flat. Before saving, each part's bounding box is checked against the C# geometry. The program also prints each part's volume, so you can compare it with `render_stl.py` (body 5.470 cm³, lid 0.380 cm³ at the defaults).
 
 > **Not yet run in SOLIDWORKS.** `SwBuilder.cs` compiles against the SOLIDWORKS interop. The only errors are `FeatureCut4` and `Extension.SaveAs3`, which the old interop package I compiled against doesn't have. Those are the same calls TreeBuilder uses in R2026x. The build is .NET 10 (`net10.0-windows`), set up like home-lab-rack's working `RackBuilder.csproj`: the same interop references, the R2027x API path, and the same COM call in place of `Marshal.GetActiveObject`, which .NET 10 no longer has. Everything else follows TreeBuilder's tested patterns. The new part is offset reference planes (see below). If a call fails, the STLs above don't depend on it.
 
@@ -115,7 +115,7 @@ Looking into the jack with the clip slot on top, **pin 1 is on the right**. Pin 
    **orange, white-orange, white-green, white-blue, blue, green, brown, white-brown**
 
    That's T568B with each pair reversed. Neighbouring wires then cross over in the short pocket just behind the comb, and each bare end goes up through its own comb slot into the opening.
-4. From the front, use a small flat screwdriver to fold each end back along the tongue. Press it down so it lies below the floor. Then push it up the ramp and down into its notch at the tongue tip. Trim it flush with the bottom of the notch.
+4. From the front, use a small flat screwdriver to fold each end back along the tongue and press it into its seating groove, below the floor. Run it up the ramp, over the bump, and bend the last 1.5 mm straight down just behind the bump. Push that tip into its setting hole until the bend sits on the bump, using the screwdriver tip. It's a snug fit (0.56 mm hole on 0.51 mm wire).
 5. Press the lid on (pegs into holes) and tie the jacket into the cradle through the notch underneath.
 6. **Test with a cable tester before mounting**, and plug and unplug a few times. Every wire should sit in its own comb slot and notch, and none should touch its neighbour. Then run a gigabit link test (see above).
 
@@ -129,7 +129,8 @@ Every number is a `--Name value` option (see `class Cfg` in `src/Design.cs`), an
 | Latch won't click, or won't release | `--CatchH` (1.4), `--ArmGap` (1.7), `--ArmT` (1.2) |
 | Plug too tight or loose side to side | `--PlugW` (11.8) |
 | Plug won't latch | `--LipL` (2.6), `--LatchFrontH` (1.5), `--CavDepth` (16) |
-| Intermittent contact | `--TongueRise` (0.8) raises the contact bump. `--TongueT` (0.9) stiffens the spring. |
+| Intermittent contact | `--TongueRise` (1.0) raises the contact bump. `--TongueT` (0.9) stiffens the spring. |
+| Wire tips loose in their setting holes | `--SetW` (0.56). Go down to 0.52 for a tighter grip. |
 | 23 AWG Cat6 conductors | `--WireD 0.57 --GrooveW 0.65 --InsOD 1.05` |
 | Different insulation thickness | `--InsOD` (0.95). Re-run the signal analysis, which may suggest a different `--CompL`. |
 | Thicker cable | `--CableD` (5.6) |

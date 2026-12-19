@@ -65,14 +65,19 @@ namespace Keystone
         public double DropX = 0;         // 0 = auto: front of the slots where wires turn up into the opening (behind the plate)
         public double DropL = 0.8;
         public double StripL = 0.8;      // solid floor between the comb and the tongue root
-        public double TongueEnd = 14.0;  // free end of the spring tongue, from the front face
+        public double TongueEnd = 14.4;  // free end of the spring tongue, from the front face
         public double TongueT = 0.9;     // spring tongue thickness
-        public double TongueRise = 0.8;  // contact bump above the floor, unloaded
+        public double TongueRise = 1.0;  // contact bump above the floor, unloaded
         public double RampL = 2.0;       // length of the ramp up to the contact bump
         public double TongueBotRise = 0.4; // underside of the tongue rises this much to the tip (room to flex)
         public double WellFloor = 1.3;   // bottom of the pocket the tongue flexes into
         public double Clear = 0.5;       // clearance round the tongue
-        public double NotchL = 1.0;      // comb notches at the tongue tip; the contact bump is just in front of them
+        public double NotchL = 1.4;      // tongue behind the contact bump, where the setting holes are
+        public double SeatD = 0.2;       // wires sit in grooves this deep along the tongue
+        public double SetDepth = 1.3;    // blind setting hole each wire tip is pushed into
+        public double SetW = 0.56;       // setting hole across the wire (snug on 0.51 wire)
+        public double SetL = 0.6;        // setting hole along the wire
+        public double SetGap = 0.15;     // from the contact bump to the setting hole
         public double BladeRecess = 0.35;// how far the plug's blades sit inside its slots
         // ---- Lid (covers the wire grooves, forms the bottom shoulder) ----
         public double PegS = 1.8;        // square pegs on the body
@@ -94,7 +99,9 @@ namespace Keystone
         public double CatchTop => ArmTop + CatchH;
         public double WellW => 8 * Pitch + 2 * 0.6;
         // Wires stay below the floor until the ramp, so the solid back half of the plug slides over them.
-        public double RootTop => FloorTop - WireD - 0.05;
+        public double BedTop => FloorTop - WireD - 0.05;    // wire bed between the comb and the tongue
+        public double RootTop => BedTop + SeatD;            // tongue top; the wire sits SeatD down in its groove
+        public double SetX0 => PeakX + SetGap;
         public double RootBot => RootTop - TongueT;
         public double PeakX => TongueEnd - NotchL;          // contact point
         public double RampX => PeakX - RampL;
@@ -227,7 +234,7 @@ namespace Keystone
             b.Add(Rect("tongue pocket", true, c.TongueX0, c.WellFloor, c.TongueEnd + c.Clear, c.FloorTop + e,
                        (wz0 + wz1) / 2, wz1 - wz0));
             // Wire bed in front of the tongue: lowered so the wires sit below the floor.
-            b.Add(Rect("wire bed", true, c.Drop0, c.RootTop, c.TongueX0 + e, c.FloorTop + e, 0, c.WellW));
+            b.Add(Rect("wire bed", true, c.Drop0, c.BedTop, c.TongueX0 + e, c.FloorTop + e, 0, c.WellW));
             // Spring tongue: rooted at the front, flat (wires recessed), then a ramp up to the contact bump.
             double tz1 = c.TongueW / 2, tz0 = -W / 2;
             double tipTop = c.TipTop;
@@ -245,7 +252,12 @@ namespace Keystone
             {
                 double z = c.PinZ(k);
                 b.Add(Rect("wire " + k + " comb slot", true, c.Drop0, -1, c.FanX0 + e, c.FloorTop + e, z, c.GrooveW));
-                b.Add(Rect("wire " + k + " tip notch", true, c.TongueEnd - c.NotchL, c.WellFloor, c.TongueEnd + 0.5, tipTop + 0.5, z, c.GrooveW));
+                // Seating groove along the tongue, so the plug can't push a wire sideways.
+                b.Add(Poly("wire " + k + " seat", true, z, c.GrooveW,
+                    c.TongueX0 - 0.1, c.RootTop - c.SeatD, c.RampX, c.RootTop - c.SeatD, c.PeakX, tipTop - c.SeatD,
+                    c.SetX0, tipTop - c.SeatD, c.SetX0, tipTop + 1, c.TongueX0 - 0.1, tipTop + 1));
+                // Blind setting hole behind the bump: the wire tip is bent down and pushed in.
+                b.Add(Rect("wire " + k + " setting hole", true, c.SetX0, tipTop - c.SetDepth, c.SetX0 + c.SetL, tipTop + 1, z, c.SetW));
             }
             // Under the body, front to back: fan-out zone (wires cross into comb order), compensation section
             // (one flat layer, each pair reversed), transition zone (twisted pairs come in from the cable).
@@ -314,7 +326,7 @@ namespace Keystone
 
             // Spring check: how far the plug pushes the tongue tip down, and the strain that makes in it.
             // The plug face sits on the floor and its blades are BladeRecess inside it.
-            double defl = c.TongueRise + c.WireD - c.BladeRecess;
+            double defl = c.TongueRise - c.SeatD + c.WireD - c.BladeRecess;
             double len = c.PeakX - c.TongueX0;                    // root to contact point
             double strain = 1.5 * c.TongueT * defl / (len * len) * 100;
             double botAtPeak = c.RootBot + c.TongueBotRise * (c.PeakX - c.TongueX0) / (c.TongueEnd - c.TongueX0);
@@ -322,6 +334,12 @@ namespace Keystone
                 strain.ToString("0.0", CultureInfo.InvariantCulture) + "%, " + Cfg.F(botAtPeak - defl - c.WellFloor) + " mm to spare underneath");
             if (botAtPeak - defl < c.WellFloor + 0.05) bad.Add("tongue bottoms out before it is pushed down far enough: lower WellFloor or raise TongueBotRise");
             if (c.RampX < c.TongueX0 + 3) bad.Add("ramp starts too near the tongue root");
+            double holeX = c.SetX0 + c.SetL / 2;
+            double botAtHole = c.RootBot + c.TongueBotRise * (holeX - c.TongueX0) / (c.TongueEnd - c.TongueX0);
+            if (c.TipTop - c.SetDepth - botAtHole < 1.5 * c.Nozzle)
+                bad.Add("only " + Cfg.F(c.TipTop - c.SetDepth - botAtHole) + " mm of tongue under the setting holes: reduce SetDepth");
+            if (c.TongueEnd - c.SetX0 - c.SetL < 1.5 * c.Nozzle) bad.Add("wall behind the setting holes is under 1.5 nozzle lines: raise NotchL");
+            if (c.SetW > c.WireD + 0.1) warn.Add("setting holes are loose on the wire");
             double thinnest = c.TongueT - c.TongueBotRise * (c.RampX - c.TongueX0) / (c.TongueEnd - c.TongueX0);
             // The body prints on its side, so X and Y thicknesses are extrusion widths, not layers.
             double minWall = 1.5 * c.Nozzle;
@@ -363,7 +381,7 @@ namespace Keystone
             Console.WriteLine("Compensation section, " + Cfg.F(c.CompL) + " mm, wire order from the pin 1 side: " +
                 string.Join(" ", Cfg.CompOrder.Select(k => colour[k])) + " (every pair reversed)");
             Console.WriteLine("Untwist the pairs from " + Cfg.F(c.BodyL - c.Drop0) + " mm behind the comb. Strip each conductor's insulation back " +
-                Cfg.F(Math.Ceiling(c.RootTop + (c.PeakX - c.Drop0) + 1.5)) + " mm from its end: bare copper only from the comb forward.");
+                Cfg.F(Math.Ceiling(c.BedTop + (c.PeakX - c.Drop0) + c.SetGap + c.SetDepth + 0.5)) + " mm from its end: bare copper only from the comb forward.");
         }
 
         public static void WriteJson(Cfg c, List<PartDef> parts, string path)
@@ -389,7 +407,7 @@ namespace Keystone
                 "], \"d\": " + n(c.WireD) + ", \"drop_x\": " + n(c.Drop0 + c.DropL / 2) + ", \"groove_y\": " + n((c.GrooveD - c.CompRecess) / 2) + ", \"slot_bottom\": 0, \"comp_l\": " + n(c.CompL) + ", \"fan_l\": " + n(c.FanL) +
                 ", \"ins_od\": " + n(c.InsOD) + ", \"comp_order\": [" + string.Join(", ", Cfg.CompOrder) + "]" +
                 ", \"floor\": " + n(c.FloorTop) + ", \"tongue_x0\": " + n(c.TongueX0) + ", \"tongue_end\": " + n(c.TongueEnd) +
-                ", \"tip_top\": " + n(c.TipTop) + ", \"root_top\": " + n(c.RootTop) + ", \"ramp_x\": " + n(c.RampX) + ", \"peak_x\": " + n(c.PeakX) + ", \"body_l\": " + n(c.BodyL) + ", \"well_floor\": " + n(c.WellFloor) + "}\n}\n");
+                ", \"tip_top\": " + n(c.TipTop - c.SeatD) + ", \"root_top\": " + n(c.BedTop) + ", \"set_x\": " + n(c.SetX0 + c.SetL / 2) + ", \"set_depth\": " + n(c.SetDepth - c.SeatD) + ", \"ramp_x\": " + n(c.RampX) + ", \"peak_x\": " + n(c.PeakX) + ", \"body_l\": " + n(c.BodyL) + ", \"well_floor\": " + n(c.WellFloor) + "}\n}\n");
             File.WriteAllText(path, s.ToString());
             Console.WriteLine("Wrote " + path);
         }

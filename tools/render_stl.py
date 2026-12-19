@@ -97,7 +97,8 @@ def section_png(body, lid, w, path):
     # (point, label position, text)
     notes = [((w["drop_x"], w["root_top"]), (-1.5, 7.5), "comb: wire turns up,\nstays below the floor"),
              ((w["tongue_x0"] + 3, w["root_top"] - 0.25), (4.5, -3.2), "spring tongue (flexes down)"),
-             ((w["peak_x"], w["tip_top"] + w["d"]), (12.5, 7.5), "contact point"),
+             ((w["peak_x"], w["tip_top"] + w["d"]), (8.5, 10.0), "contact point"),
+             ((w["set_x"], w["tip_top"] - 0.6), (17.5, 9.5), "setting hole: wire tip\npushed in 1.3 mm"),
              ((18, w["groove_y"]), (18, -3.2), "compensation slot: insulated wires,\npairs reversed, closed by the lid"),
              ((28, 2.5), (26.5, 6.0), "cable jacket + tie"),
              ((6, 17.3), (6, 22.5), "latch arm and catch")]
@@ -126,7 +127,7 @@ def wire_path(w, z):
     rt, top, rx, px = w["root_top"], w["tip_top"], w["ramp_x"], w["peak_x"]
     pts = [
         (w["body_l"] + 9, 2.8), (w["body_l"] + 1, gy), (dx, gy), (dx, rt + r),
-        (rx, rt + r), (px, top + r), (px + 0.35, top + r - 0.1), (px + 0.45, top - 0.9),
+        (rx, rt + r), (px, top + r), (w["set_x"], top + r - 0.1), (w["set_x"], top - w["set_depth"] + r),
     ]
     return np.array([(x, y, z) for x, y in pts])
 
