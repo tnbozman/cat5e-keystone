@@ -39,7 +39,7 @@ It is built CAD-as-code, the same way as [PineTree](https://github.com/tnbozman/
 ### Change the design
 
 ```bash
-# Any OS with the .NET 8 SDK: check a size and write out/features.json
+# Any OS with the .NET 10 SDK: check a size and write out/features.json
 dotnet run --project preview -- out --preview --PlateT 1.6
 
 # Build the STLs and preview images from out/features.json
@@ -49,16 +49,16 @@ python tools/render_stl.py out/features.json out
 
 ### Build it in SOLIDWORKS (Windows)
 
-The same setup as PineTree: start SOLIDWORKS yourself, then
+You need the .NET 10 SDK and SOLIDWORKS. As with PineTree, start SOLIDWORKS yourself, then
 
 ```powershell
 dotnet build -c Release
-.\bin\Release\net48\KeystoneBuilder.exe D:\Projects\keystone\out
+.\bin\Release\net10.0-windows\KeystoneBuilder.exe D:\Projects\keystone\out
 ```
 
 It writes `KEYSTONE_BODY.SLDPRT`, `KEYSTONE_LID.SLDPRT`, `KEYSTONE.SLDASM` and an `.STL` of each part. The STLs come out in model position, so in the slicer lay the body on its slotted side face and the lid flat. Before saving, each part's bounding box is checked against the C# geometry. The program also prints each part's volume, so you can compare it with `render_stl.py` (body 5.480 cm³, lid 0.380 cm³ at the defaults).
 
-> **Not yet run in SOLIDWORKS.** `SwBuilder.cs` compiles against the SOLIDWORKS interop. The only errors are `FeatureCut4` and `Extension.SaveAs3`, which the old interop package I compiled against doesn't have. Those are the same calls TreeBuilder uses in R2026x. Everything else follows TreeBuilder's tested patterns. The new part is offset reference planes (see below). If a call fails, the STLs above don't depend on it.
+> **Not yet run in SOLIDWORKS.** `SwBuilder.cs` compiles against the SOLIDWORKS interop. The only errors are `FeatureCut4` and `Extension.SaveAs3`, which the old interop package I compiled against doesn't have. Those are the same calls TreeBuilder uses in R2026x. The build is .NET 10 (`net10.0-windows`), set up like home-lab-rack's working `RackBuilder.csproj`: the same interop references, the R2027x API path, and the same COM call in place of `Marshal.GetActiveObject`, which .NET 10 no longer has. Everything else follows TreeBuilder's tested patterns. The new part is offset reference planes (see below). If a call fails, the STLs above don't depend on it.
 
 ## Signal analysis (gigabit)
 
@@ -143,7 +143,7 @@ The program refuses sizes that can't work, and gives a plain reason: comb ribs u
 | `src/Design.cs` | `Cfg` (every parameter, `--option` parsing by reflection), the geometry, the checks, and the JSON writer. No SOLIDWORKS here. |
 | `src/Program.cs` | Entry point: parameters, then geometry, then checks, then preview or build |
 | `src/SwBuilder.cs` | SOLIDWORKS: parts, assembly, STL export. Compiled only in the Windows build (`#if SOLIDWORKS`). |
-| `KeystoneBuilder.csproj` | Windows build: net48 x64 with the interop references, same as TreeBuilder |
+| `KeystoneBuilder.csproj` | Windows build: .NET 10 (`net10.0-windows`), x64, with the interop references |
 | `preview/KeystonePreview.csproj` | Cross-platform build of the same source, without SOLIDWORKS |
 | `tools/render_stl.py` | Builds the STLs and preview images from `features.json` |
 | `tools/signal_analysis.py` | Crosstalk and return-loss model from `features.json`, compared with the Cat5e limits |

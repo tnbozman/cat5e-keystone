@@ -1,9 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Windows build: drives SOLIDWORKS. Same setup as PineTree's TreeBuilder.csproj. -->
+  <!-- Windows build that drives SOLIDWORKS. Like pine-tree's TreeBuilder.csproj, but on .NET 10
+       (Windows only, x64); same setup as home-lab-rack's RackBuilder.csproj. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net48</TargetFramework>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <PlatformTarget>x64</PlatformTarget>
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
@@ -12,7 +14,7 @@
     <DefineConstants>$(DefineConstants);SOLIDWORKS</DefineConstants>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <!-- Change if SOLIDWORKS is installed somewhere else, or pass /p:SWAPI="..." -->
-    <SWAPI Condition="'$(SWAPI)' == ''">C:\Program Files\Dassault Systemes\SOLIDWORKS 3DEXPERIENCE R2026x\SOLIDWORKS\api\redist</SWAPI>
+    <SWAPI Condition="'$(SWAPI)' == ''">C:\Program Files\Dassault Systemes\SOLIDWORKS 3DEXPERIENCE R2027x\SOLIDWORKS\api\redist</SWAPI>
   </PropertyGroup>
 
   <ItemGroup>

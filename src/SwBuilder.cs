@@ -226,7 +226,7 @@ namespace Keystone
             bool told = false;
             for (int i = 0; i < 600 && app == null; i++)
             {
-                try { app = (SldWorks)System.Runtime.InteropServices.Marshal.GetActiveObject("SldWorks.Application"); }
+                try { app = (SldWorks)GetActiveObject("SldWorks.Application"); }
                 catch (Exception)
                 {
                     if (!told)
@@ -249,6 +249,23 @@ namespace Keystone
             Console.WriteLine();
             app.Visible = true;
             return app;
+        }
+
+        // Marshal.GetActiveObject is gone from .NET 5 and later, so ask COM for the running object directly
+        // (as home-lab-rack's RackBuilder does).
+        [System.Runtime.InteropServices.DllImport("ole32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, PreserveSig = false)]
+        static extern void CLSIDFromProgID(string progId, out Guid clsid);
+        [System.Runtime.InteropServices.DllImport("oleaut32.dll", PreserveSig = false)]
+        static extern void GetActiveObject(ref Guid clsid, IntPtr reserved,
+            [System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.IUnknown)] out object obj);
+
+        static object GetActiveObject(string progId)
+        {
+            Guid clsid;
+            CLSIDFromProgID(progId, out clsid);
+            object obj;
+            GetActiveObject(ref clsid, IntPtr.Zero, out obj);   // throws COMException if it isn't running
+            return obj;
         }
 
         static void CloseAndSelectSketch(ModelDoc2 m, string name)
