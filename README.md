@@ -27,11 +27,12 @@ It is built CAD-as-code, the same way as [PineTree](https://github.com/tnbozman/
 | | Setting |
 | --- | --- |
 | Material | **PETG** (PLA works, but the spring tongue will take a set over time) |
+| Nozzle | **0.4 mm** (the stock one). The body's thinnest walls in the print plane are 0.63 mm, at least 1.5 lines. A 0.6 mm nozzle is too coarse: `--Nozzle 0.6` makes the checks refuse it. |
 | Layer height | **0.12 mm** (the comb ribs are 0.4 mm, about 3 layers) |
 | Body | On its side as exported. The face with the slot in it goes on the bed, so the tongue starts on the bed. No supports. |
 | Lid | Flat as exported |
 | Walls / infill | 3 walls, 40 % infill (most of it is walls anyway) |
-| Bambu Studio, P1S | 0.12 mm Fine profile, Generic PETG, supports off |
+| Bambu Studio, P1S | 0.4 mm nozzle, 0.12 mm Fine profile, Generic PETG, supports off |
 
 **Print one body first and test the fit** before wiring: it should click into your faceplate or patch panel, and an RJ45 plug should latch and pull out with the clip pressed. See [Tuning](#tuning) if either doesn't.
 
@@ -55,7 +56,7 @@ dotnet build -c Release
 .\bin\Release\net48\KeystoneBuilder.exe D:\Projects\keystone\out
 ```
 
-It writes `KEYSTONE_BODY.SLDPRT`, `KEYSTONE_LID.SLDPRT`, `KEYSTONE.SLDASM` and an `.STL` of each part. The STLs come out in model position, so in the slicer lay the body on its slotted side face and the lid flat. Before saving, each part's bounding box is checked against the C# geometry. The program also prints each part's volume, so you can compare it with `render_stl.py` (body 5.453 cm³, lid 0.394 cm³ at the defaults).
+It writes `KEYSTONE_BODY.SLDPRT`, `KEYSTONE_LID.SLDPRT`, `KEYSTONE.SLDASM` and an `.STL` of each part. The STLs come out in model position, so in the slicer lay the body on its slotted side face and the lid flat. Before saving, each part's bounding box is checked against the C# geometry. The program also prints each part's volume, so you can compare it with `render_stl.py` (body 5.480 cm³, lid 0.380 cm³ at the defaults).
 
 > **Not yet run in SOLIDWORKS.** `SwBuilder.cs` compiles against the SOLIDWORKS interop. The only errors are `FeatureCut4` and `Extension.SaveAs3`, which the old interop package I compiled against doesn't have. Those are the same calls TreeBuilder uses in R2026x. Everything else follows TreeBuilder's tested patterns. The new part is offset reference planes (see below). If a call fails, the STLs above don't depend on it.
 

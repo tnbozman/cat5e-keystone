@@ -51,16 +51,17 @@ namespace Keystone
         public double LatchPocketH = 2.6;// slot height behind the lip
         public double FloorTop = 3.6;    // underside of the opening
         // ---- Contacts: the cable's own solid conductors ----
+        public double Nozzle = 0.4;      // printer nozzle: walls in the print plane must be at least 1.5 lines of it
         public double Pitch = 1.02;      // RJ45 contact pitch
         public double WireD = 0.51;      // 24 AWG solid; use 0.57 for 23 AWG Cat6
         public double GrooveW = 0.62;    // comb slot width
-        public double GrooveD = 0.75;    // depth of the wire channels under the body (the lid recesses add to it)
+        public double GrooveD = 0.65;    // depth of the wire channels under the body (the lid recesses add to it)
         // ---- Gigabit: crosstalk compensation (see tools/signal_analysis.py) ----
         public double InsOD = 0.95;      // conductor insulation diameter (Cat5e 24 AWG: 0.9-1.0)
         public double FanL = 2.0;        // zone behind the comb where neighbouring wires cross into comb order
         public double CompL = 18.0;      // compensation section: insulated wires side by side, each pair reversed
         public double FanRecess = 0.8;   // lid recess under the fan-out and transition zones (wires cross there)
-        public double CompRecess = 0.3;  // lid recess under the compensation section (one flat layer of wires)
+        public double CompRecess = 0.4;  // lid recess under the compensation section (one flat layer of wires)
         public double DropX = 0;         // 0 = auto: front of the slots where wires turn up into the opening (behind the plate)
         public double DropL = 0.8;
         public double StripL = 0.8;      // solid floor between the comb and the tongue root
@@ -68,7 +69,7 @@ namespace Keystone
         public double TongueT = 0.9;     // spring tongue thickness
         public double TongueRise = 0.8;  // contact bump above the floor, unloaded
         public double RampL = 2.0;       // length of the ramp up to the contact bump
-        public double TongueBotRise = 0.6; // underside of the tongue rises this much to the tip (room to flex)
+        public double TongueBotRise = 0.4; // underside of the tongue rises this much to the tip (room to flex)
         public double WellFloor = 1.3;   // bottom of the pocket the tongue flexes into
         public double Clear = 0.5;       // clearance round the tongue
         public double NotchL = 1.0;      // comb notches at the tongue tip; the contact bump is just in front of them
@@ -322,7 +323,12 @@ namespace Keystone
             if (botAtPeak - defl < c.WellFloor + 0.05) bad.Add("tongue bottoms out before it is pushed down far enough: lower WellFloor or raise TongueBotRise");
             if (c.RampX < c.TongueX0 + 3) bad.Add("ramp starts too near the tongue root");
             double thinnest = c.TongueT - c.TongueBotRise * (c.RampX - c.TongueX0) / (c.TongueEnd - c.TongueX0);
-            if (thinnest < 0.5) bad.Add("tongue is only " + Cfg.F(thinnest) + " mm thick where the ramp starts (min 0.5)");
+            // The body prints on its side, so X and Y thicknesses are extrusion widths, not layers.
+            double minWall = 1.5 * c.Nozzle;
+            if (thinnest < minWall) bad.Add("tongue is only " + Cfg.F(thinnest) + " mm thick where the ramp starts: under 1.5 lines of a " + Cfg.F(c.Nozzle) + " mm nozzle");
+            if (c.WellFloor - c.GrooveD < minWall) bad.Add("floor under the tongue pocket is " + Cfg.F(c.WellFloor - c.GrooveD) + " mm: under 1.5 nozzle lines");
+            if (c.StripL < 1.5 * c.Nozzle) bad.Add("strip between the comb and the tongue is under 1.5 nozzle lines");
+            if (c.Nozzle > 0.45) warn.Add("a " + Cfg.F(c.Nozzle) + " mm nozzle can't hold the 1.02 mm comb and 0.6 mm tongue features well: use 0.4");
             if (defl < 0.2) bad.Add("contacts barely reach the plug blades (" + Cfg.F(defl) + " mm): raise TongueRise");
             if (strain > 3.0) bad.Add("tongue strain " + strain.ToString("0.0") + "% will take a set in PETG: make it longer or thinner, or lower TongueRise");
             else if (strain > 2.0) warn.Add("tongue strain " + strain.ToString("0.0") + "% is fine in PETG but high for PLA");
